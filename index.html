@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Medicinal Plants Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #F0F4F8;
+            --btn-green: #12D11E;
+            --btn-green-dark: #0fb319;
+            --btn-blue: #2196F3;
+            --btn-blue-dark: #1976D2;
+            --correct-bg: #E8F5E9;
+            --correct-border: #2E7D32;
+            --wrong-bg: #FFEBEE;
+            --wrong-border: #C62828;
+            --progress-yellow: #FFC107;
+            --grey-border: #B0BEC5;
+            --grey-light: #ECEFF1;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Almarai', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-color);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* الشاشة الرئيسية */
+        #home-screen {
+            justify-content: center;
+        }
+
+        .btn-main {
+            width: 90%;
+            max-width: 400px;
+            background-color: var(--btn-green);
+            color: white;
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 25px;
+            border: none;
+            font-size: 28px;
+            font-weight: 800;
+            box-shadow: 0 8px 0 var(--btn-green-dark);
+            cursor: pointer;
+            transition: all 0.1s ease-in-out;
+        }
+
+        .btn-blue-theme {
+            background-color: var(--btn-blue);
+            box-shadow: 0 8px 0 var(--btn-blue-dark);
+        }
+
+        .btn-main:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0 transparent !important;
+        }
+
+        /* شاشة الأسئلة */
+        .quiz-header {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar-bg {
+            flex-grow: 1;
+            height: 18px;
+            background: #E0E0E0;
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--progress-yellow);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .close-btn {
+            color: #D32F2F;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+
+        #round-info {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #1976D2;
+            font-weight: 800;
+            font-size: 20px;
+        }
+
+        .question-box {
+            width: 100%;
+            max-width: 800px;
+            padding: 10px 15px;
+            text-align: left;
+            direction: ltr;
+            font-size: 24px;
+            margin-bottom: 25px;
+            color: #000;
+            font-weight: 800;
+            line-height: 1.4;
+        }
+
+        .content-image {
+            display: block;
+            margin: 15px auto;
+            max-width: 100%;
+            border-radius: 10px;
+        }
+
+        .options-container {
+            width: 100%;
+            max-width: 800px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            padding-bottom: 100px;
+        }
+
+        @media (min-width: 600px) {
+            .options-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            border: 3px solid var(--grey-border);
+            border-radius: 20px;
+            padding: 18px 20px;
+            text-align: left;
+            direction: ltr;
+            font-size: 18px;
+            font-weight: 800;
+            color: #000;
+            background: white;
+            box-shadow: 0 6px 0 var(--grey-border);
+            cursor: pointer;
+            transition: all 0.1s ease-in-out;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn.active-click:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0 transparent;
+        }
+
+        .option-btn.correct {
+            background: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-border) !important;
+            box-shadow: 0 6px 0 var(--correct-border);
+            pointer-events: none;
+        }
+
+        .option-btn.wrong {
+            background: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: var(--wrong-border) !important;
+            box-shadow: 0 6px 0 var(--wrong-border);
+            pointer-events: none;
+        }
+
+        .option-btn.locked {
+            pointer-events: none;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            background: white;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 100;
+            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-btn {
+            flex: 1;
+            max-width: 390px;
+            color: white;
+            padding: 18px;
+            border-radius: 20px;
+            border: none;
+            font-size: 24px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .nav-btn.next {
+            background: var(--btn-green);
+            box-shadow: 0 6px 0 var(--btn-green-dark);
+        }
+
+        .nav-btn.prev {
+            background: var(--btn-blue);
+            box-shadow: 0 6px 0 var(--btn-blue-dark);
+        }
+
+        .nav-btn:active:not(:disabled) {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0 transparent;
+        }
+
+        .nav-btn:disabled {
+            background: #B0BEC5;
+            box-shadow: 0 6px 0 #90A4AE;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dialog {
+            width: 90%;
+            max-width: 400px;
+            background: white;
+            border-radius: 30px;
+            padding: 40px 20px;
+            text-align: center;
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app-container">
+
+        <div id="home-screen" class="screen active">
+            <h1 style="color:#2E7D32; font-size: 38px; margin-bottom: 10px; text-align: center; line-height: 1.2;">Medicinal Plants<br><span style="color:#2196F3; font-size: 32px;">Master Quiz</span></h1>
+            <p style="color: #607D8B; font-weight: bold; margin-bottom: 30px;">اختر قسم الأسئلة للبدء</p>
+            <button class="btn-main" onclick="initQuiz('tf')">أسئلة الصح والخطأ</button>
+            <button class="btn-main btn-blue-theme" onclick="initQuiz('mcq')">أسئلة الاختيار من متعدد</button>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <span class="close-btn" onclick="goHome()">✕</span>
+                <div class="progress-bar-bg">
+                    <div id="bar" class="progress-bar-fill"></div>
+                </div>
+                <div id="counter" style="font-weight: 800; min-width: 60px; font-size: 18px; direction: ltr; text-align: center;">0/0</div>
+            </div>
+
+            <div id="round-info">الجولة (1)</div>
+
+            <div class="question-box">
+                <div id="q-txt">...</div>
+                <img id="q-img" class="content-image" src="" alt="صورة توضيحية للسؤال" style="display: none;">
+            </div>
+
+            <div class="options-container" id="opt-box"></div>
+
+            <div class="footer">
+                <button id="prev-btn" class="nav-btn prev" onclick="goPrev()">السابق</button>
+                <button id="next-btn" class="nav-btn next" onclick="goNext()">التالي</button>
+            </div>
+        </div>
+
+        <div id="win-overlay" class="overlay">
+            <div class="dialog">
+                <h1 style="color: var(--btn-green); font-size: 45px; margin: 0 0 15px 0;">بطل! 🎉</h1>
+                <p style="font-size: 22px; font-weight: 800; color: #333; margin-bottom: 30px;">لقد أنهيت جميع أسئلة هذا القسم بنجاح تام.</p>
+                <button class="btn-main" style="width: 100%; box-shadow: 0 6px 0 var(--btn-green-dark);" onclick="goHome()">العودة للرئيسية</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // جميع الأسئلة التي طلبتها (126 سؤالاً)
+        const allQuestionsBank = [
+            { "q": "Facilitated diffusion occurs against concentration gradient and needs ATP.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Osmosis occurs through a semipermeable membrane and allows the passage of solute and solvent.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "The cell is flaccid when it is placed in an isotonic solution.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "The apical meristem is responsible for increasing the diameter of the stem.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Stomata may occur in any part of the plant except the root.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Xylem and phloem components are dead cells.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Digitalis lanata is an allied drug whose active constituents are more active than its corresponding official drug.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Keller-Kiliani test is used to detect the steroidal moiety of cardiac glycosides.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Scillaren A and B are anthraquinone glycosides which exist in Urginea maritima.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Isoquinoline alkaloids like ecgonine represent the main active constituents in Coca leaves.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Cardiac glycosides of Digitalis are cardenolides while those of Squill are bufadienolides.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Hyoscine alkaloid is used for motion sickness.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Sandy crystals are found in Belladonna leaf.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Lawsone can be used in case of hyperpigmentation.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Diosmin is present in the epidermal cells of Boldo leaves.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Bornträger's test detects the presence of flavonoids.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Twin prisms of Ca.Ox. are found in Egyptian Henbane.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Crystal layer is present in Hyoscyamus muticus.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Senna is used as a laxative.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Arbutin can strongly bind with the protein found in hair and skin.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Diosphenol is a volatile oil secreted by the schizogenous gland of Buchu leaves.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Hydrolysis of anthraquinone glycosides to their corresponding aglycone is necessary to exert laxative activity.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Senna lax is safely prescribed for lactating women for the treatment of laxation.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Hydroquinone exerts its urinary antiseptic properties perfectly in urine with acidic pH.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Racemization of hyoscyamine results in hyoscine.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Atropine has a sedative effect on the CNS, while scopolamine has a stimulant effect on the CNS.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "English henbane is an allied drug which has a higher alkaloidal content than its corresponding official drug.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Mayer's test will give a positive result with both Datura and Hyoscyamus.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Amylose represents 20% of starch; it is a linear glucose chain and insoluble in water.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Millon's reagent stains protein red.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Mesophyll is located between the upper and lower epidermis of the leaf lamina; it is divided into two parts: Palisade Parenchyma and Spongy tissue.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Isobilateral leaf means that it only has one layer of palisade cells below the upper epidermis.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Loss of aroma is one of the undesirable changes that may occur to aromatic drugs upon storage.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Shade drying is considered a type of artificial drying.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Immediate stop of enzymatic actions is one of the advantages of artificial drying.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Fumigation is one of the processes done for the preparation of drugs before drying.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Digitalis leaves collected in the morning contain more glycosides than in the afternoon.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "The time of the year and time of the day can affect the active constituents of medicinal drugs quantitatively and qualitatively.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Abscisic acid is a type of growth inhibitor hormone.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Active elements have a negligible effect on plant growth.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Comparison of herbal drugs with genuine authentic samples is important to get drugs with the same potency.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "Proteins could be tested by Millon's reagent, giving a yellow colour.", "opts": ["True", "False"], "correct": 1 },
+            { "q": "Seeds are among the plant organs which are rich in fats and proteins.", "opts": ["True", "False"], "correct": 0 },
+            { "q": "A limiting process for gases movement in plants is:", "opts": ["Active transport", "Diffusion", "Facilitated diffusion", "None of the choices"], "correct": 1 },
+            { "q": "Movement of molecules from a region of high concentration to a region of low concentration through membrane proteins:", "opts": ["Active transport", "Diffusion", "Facilitated diffusion", "None of the choices"], "correct": 2 },
+            { "q": "A solution in which water concentration is more than inside the cell:", "opts": ["Hypotonic solution", "Hypertonic solution", "Isotonic solution", "None of the above"], "correct": 0 },
+            { "q": "........ is the controlled oxidation of energy-rich photosynthetic end-products producing CO2 and adenosine triphosphate (ATP).", "opts": ["Plant respiration", "Photosynthesis", "Nitrogen-fixation cycle", "None of the choices"], "correct": 0 },
+            { "q": "........ is the directional movement shown by parts of plants in response to touch or physical contact with other objects:", "opts": ["Thigmotropism", "Chemotropism", "Geotropism", "Hydrotropism"], "correct": 0 },
+            { "q": "A mode of diffusion that occurs through a semipermeable membrane:", "opts": ["Facilitated diffusion", "Osmosis", "Active transport", "Translocation"], "correct": 1 },
+            { "q": "Placing a plant cell in a hypotonic solution will result in a ....... cell:", "opts": ["Turgid", "Plasmolyzed", "Flaccid", "Shrunken"], "correct": 0 },
+            { "q": "What is CORRECT concerning the Light Reaction:", "opts": ["Occurs outside the thylakoids", "Water is oxidized and oxygen is released", "Includes fixation of CO2", "It is named as Calvin cycle"], "correct": 1 },
+            { "q": "In facilitated diffusion, the transport proteins which allow diffusion of two molecules to cross the membrane in the opposite direction are called:", "opts": ["Uniport", "Antiport", "Symport", "Pumps"], "correct": 1 },
+            { "q": "A limiting process for gases movement in plants:", "opts": ["Active transport", "Osmosis", "Translocation", "Diffusion"], "correct": 3 },
+            { "q": "Which of the following is considered as an example of allied drugs:", "opts": ["Digitalis purpurea", "Digitalis lanata", "Cassia acutifolia", "Barosma betulina", "Datura stramonium"], "correct": 1 },
+            { "q": "Which of the following drugs is characterized by the absence of Ca.Ox crystals:", "opts": ["English henbane", "Egyptian henbane", "Digitalis", "Datura leaves", "Buchu leaves"], "correct": 2 },
+            { "q": "The main active constituents in Digitalis leaves are:", "opts": ["Bufadienolides", "Anthraquinones", "Cardenolides", "Volatile oils", "Hydrolyzable tannins"], "correct": 2 },
+            { "q": "An example of primary glycosides:", "opts": ["Digitoxigenin", "Digitoxin", "Digitoxose", "Purpurea A", "Gitoxin"], "correct": 3 },
+            { "q": "Lanatosides are:", "opts": ["Methylated derivatives of Purpurea glycosides", "Anthraquinone aglycones", "Acetylated derivatives of Purpurea glycosides", "Flavonoid glycosides", "Tropane alkaloids"], "correct": 2 },
+            { "q": "Purpurea glycosides could be prepared by ........ of Lanatosides:", "opts": ["Enzymatic hydrolysis", "Acidic Hydrolysis", "Racemization", "Demethylation", "Alkaline hydrolysis"], "correct": 4 },
+            { "q": "All of the following plants contain alkaloids except:", "opts": ["Coca leaf", "Henna leaf", "Boldo leaf", "Jaborandi leaf", "Datura leaf"], "correct": 1 },
+            { "q": "The main active constituents of Hamamelis leaves:", "opts": ["Naphthoquinone", "Pyrogallols", "Catechols", "Isoquinoline alkaloids", "Flavonoid glycosides"], "correct": 1 },
+            { "q": "Hamamelis leaves are used as:", "opts": ["Skin whitening agent", "Urinary tract disinfectant", "Haemostatic", "Mydriatic", "Anticholinergic"], "correct": 2 },
+            { "q": "........ leaf is used as a cholagogue.", "opts": ["Buchu", "Boldo", "Coca", "Henna", "Eucalyptus"], "correct": 1 },
+            { "q": "........ leaf is used as a fungicide.", "opts": ["Buchu", "Boldo", "Coca", "Henna", "Eucalyptus"], "correct": 3 },
+            { "q": "The main active constituents of henna leaf:", "opts": ["Boldine", "Lawsone", "Cineol", "Ecgonine", "Hydroquinone"], "correct": 1 },
+            { "q": "Hamamelis leaf could be tested by:", "opts": ["Bornträger's test", "FeCl3 test", "Libermann-Burchard test", "Vitali's morin test", "Kedde's test"], "correct": 1 },
+            { "q": "Digitalis leaves belong to family:", "opts": ["Scrophulariaceae", "Solanaceae", "Labiatae", "Myrtaceae"], "correct": 0 },
+            { "q": "The main active constituent of Buchu is:", "opts": ["Diosmin", "Scillaren A", "Santonin", "Atropine"], "correct": 0 },
+            { "q": "Datura leaf has a ........ effect on eyes.", "opts": ["Miotic", "Mydriatic", "Strengthening", "Cholinergic"], "correct": 1 },
+            { "q": "The main active constituent of bearberry leaves is:", "opts": ["Lawsone", "Arbutin", "Diosphenol", "Carvone", "Methyl chavicol"], "correct": 1 },
+            { "q": "........ leaf is used as a diuretic.", "opts": ["Datura", "Buchu", "Hyoscyamus", "Senna", "Henna"], "correct": 1 },
+            { "q": "........ leaf is used in case of hyperpigmentation.", "opts": ["Uva ursi", "Boldo", "Henna", "Buchu"], "correct": 0 },
+            { "q": "........ leaf is used as a taenicide.", "opts": ["Datura", "Buchu", "Henna", "Tea", "Coca"], "correct": 2 },
+            { "q": "Atropine gives a positive result with ........ test.", "opts": ["Murexide", "Vitali's", "Sublimation", "Kedde's", "Keller-Kiliani's"], "correct": 1 },
+            { "q": "All of the following is true concerning Eucalyptus except:", "opts": ["Belongs to family Monimiaceae", "Contains schizogenous oil glands", "Contains two inverted vascular bundles", "Cineol is the main active constituent"], "correct": 0 },
+            { "q": "Atropine is contraindicated in:", "opts": ["Preoperational treatments", "Glaucoma", "Parkinsonism", "Poisoning of pilocarpine", "Colics"], "correct": 1 },
+            { "q": "Eucalyptus leaves belong to family:", "opts": ["Scrophulariaceae", "Solanaceae", "Labiatae", "Myrtaceae", "Rutaceae"], "correct": 3 },
+            { "q": "Schizogenous gland is a characteristic element in the powder of:", "opts": ["Eucalyptus globulus", "Barosma betulina", "Mentha piperita", "Rosmarinus officinalis", "Cassia acutifolia"], "correct": 0 },
+            { "q": "For treatment of urinary tract infections, the best herbal combination used is:", "opts": ["Mentha and Buchu", "Rosemary and sweet basil", "Senna and Uva ursi", "Datura and Hyoscyamus", "Buchu and Uva ursi"], "correct": 4 },
+            { "q": "Eucalyptus leaves are used mainly as:", "opts": ["Whitening agent", "Carminative", "Expectorant", "Purgative", "Haemostatic"], "correct": 2 },
+            { "q": "Borneol is the main component in the volatile oil of:", "opts": ["Mentha piperita", "Rosmarinus officinalis", "Ocimum basilicum", "Origanum majorana", "Eucalyptus globulus"], "correct": 1 },
+            { "q": "Best herbal treatment of flatulence and digestion problems:", "opts": ["Senna and Mentha", "Eucalyptus and Uva ursi", "Digitalis and Tea leaves", "Rosemary and sweet basil", "Mentha and Coca leaves"], "correct": 3 },
+            { "q": "Which of the following could be used as a counter-irritant:", "opts": ["Coca leaves", "Senna leaves", "Mentha leaves", "Buchu leaves", "Henna leaves"], "correct": 2 },
+            { "q": "Hydroquinone could be tested by:", "opts": ["Modified Bornträger's test", "Sublimation test", "Libermann-Burchard test", "Vitali's morin test", "Kedde's test"], "correct": 1 },
+            { "q": "Sandy crystals are the main Ca.Ox form in:", "opts": ["Datura", "Digitalis", "Buchu", "Senna", "Atropa belladonna"], "correct": 4 },
+            { "q": "Its epidermal cells are characterized by paracytic stomata:", "opts": ["Datura", "Digitalis", "Buchu", "Senna", "Atropa belladonna"], "correct": 3 },
+            { "q": "The main active constituents of squill leaves:", "opts": ["Borneol", "Lawsone", "Purpurea glycosides", "Scillarens", "Ecgonine"], "correct": 3 },
+            { "q": "Rhein and Aloe emodine are the main active constituents of:", "opts": ["Datura", "Digitalis", "Buchu", "Senna", "Atropa belladonna"], "correct": 3 },
+            { "q": "Keller-Kiliani test is used to detect:", "opts": ["Volatile oil", "Digitoxose", "Mucilage", "Glucose"], "correct": 1 },
+            { "q": "The transverse section of the following leaves is isobilateral:", "opts": ["Hyoscyamus muticus", "Stramonium", "Hyoscyamus niger", "Atropa belladonna"], "correct": 0 },
+            { "q": "All these plants give a red colour with Sudan III except:", "opts": ["Mentha piperita", "Rosmarinus officinalis", "Barosma betulina", "Ocimum basilicum", "Pilocarpus jaborandi"], "correct": 4 },
+            { "q": "The European henbane is:", "opts": ["An official drug", "Has isobilateral mesophyll", "One of its key elements is a crystal layer", "One of its key elements is a branched hair"], "correct": 2 },
+            { "q": "All these plants contain tropane alkaloids EXCEPT:", "opts": ["Datura", "Jaborandi", "Hyoscyamus", "Atropa belladonna", "Coca"], "correct": 1 },
+            { "q": "Theophylline alkaloid acts as:", "opts": ["Smooth muscle relaxant", "Diuretic", "Laxative", "Astringent", "CNS stimulant"], "correct": 0 },
+            { "q": "Which of the following is correct about boldo leaves?", "opts": ["Contains cocaine", "Acts as a liver stimulant", "Acts as a Taenicide", "Has anticholinergic activity"], "correct": 1 },
+            { "q": "Which of the following leaves can be used in varicose veins?", "opts": ["Barosma betulina", "Cassia acutifolia", "Arctostaphylos uva-ursi", "Peumus boldus"], "correct": 0 },
+            { "q": "All these are reagents used for the identification of protein EXCEPT:", "opts": ["Picric acid", "Sudan III", "Ioline", "Millon's"], "correct": 1 },
+            { "q": "Calcium oxalate crystals are:", "opts": ["Soluble in water", "Soluble in alkali", "Soluble in HCl", "Soluble in HCl with effervescence"], "correct": 2 },
+            { "q": "Group of Fibers ensheathed with parenchyma containing prisms of calcium oxalate:", "opts": ["Crystal sheath", "Crystal layer", "A key element in stramonium leaves", "Both B & C"], "correct": 0 },
+            { "q": "The astringent phenolic secondary metabolite is:", "opts": ["Alkaloid", "Saponin", "Tannin", "Flavonoid"], "correct": 2 },
+            { "q": "All these metabolites are primary metabolites EXCEPT:", "opts": ["Proteins", "Fatty acids", "Volatile oils", "Starch"], "correct": 2 },
+            { "q": "The branched sugar part of starch that is insoluble in water:", "opts": ["Amylose", "Amylopectin", "Glucose", "Both A and B"], "correct": 1 },
+            { "q": "All these are correct about Tannins EXCEPT:", "opts": ["Astringent", "Hemolytic", "Used in preparation of ink", "Used in the treatment of burns"], "correct": 1 },
+            { "q": "Keller-Kiliani test is specific to:", "opts": ["Steroidal part", "Lactone ring", "Deoxy sugar", "Aglycone"], "correct": 2 },
+            { "q": "Kedde's and Baljet's tests are specific to:", "opts": ["Steroidal part", "Lactone ring", "Deoxy sugar", "Aglycone"], "correct": 1 },
+            { "q": "Libermann-Burchard test is specific to:", "opts": ["Steroidal part", "Lactone ring", "Deoxy sugar", "Aglycone"], "correct": 0 },
+            { "q": "The nonbranched sugar part of starch that is soluble in water:", "opts": ["Amylose", "Amylopectin", "Glucose", "Both A and B"], "correct": 0 },
+            { "q": "All these metabolites are secondary metabolites EXCEPT:", "opts": ["Proteins", "Alkaloids", "Glycosides", "Tannins"], "correct": 0 },
+            { "q": "Basic nitrogenous organic compounds:", "opts": ["Alkaloids", "Saponins", "Tannins", "Flavonoids"], "correct": 0 },
+            { "q": "Loosely arranged rounded irregular parenchymatous and chlorenchymatous cells with intercellular spaces:", "opts": ["Palisade cells", "Epidermis", "Spongy tissue", "Endodermis"], "correct": 2 },
+            { "q": "The arrangement of leaves on the stem may be any of the following, EXCEPT:", "opts": ["Whorled", "Opposite decussate", "Stipulate", "Alternate"], "correct": 2 },
+            { "q": "The lamina shape may be any of the following, EXCEPT:", "opts": ["Obovate", "Ovate", "Spathulate", "Acuminate"], "correct": 3 },
+            { "q": "........ may be described as entire, crenate, dentate or serrate:", "opts": ["Base of the leaf", "Margin of the leaf", "Apex of the leaf", "Base of the lamina"], "correct": 1 },
+            { "q": "Dotted surface with minute pits or translucent dots:", "opts": ["Glabrous", "Punctuate", "Pubescent", "Smooth"], "correct": 1 },
+            { "q": "The arrangement of leaves on the stem is one leaf at each node:", "opts": ["Whorled", "Opposite decussate", "Stipulate", "Alternate"], "correct": 3 },
+            { "q": "The arrangement of leaves on the stem is several leaves at each node:", "opts": ["Whorled", "Opposite decussate", "Stipulate", "Alternate"], "correct": 0 },
+            { "q": "The margin of the leaves may be any of the following, EXCEPT:", "opts": ["Crenate", "Entire", "Alternate", "Dentate"], "correct": 2 },
+            { "q": "One to three elongated parenchymatous cylindrical cells containing chlorophyll:", "opts": ["Palisade cells", "Epidermis", "Spongy tissue", "Cuticle"], "correct": 0 },
+            { "q": "All are biological factors responsible for crude drug deterioration EXCEPT:", "opts": ["Mites and nematodes", "Rodents", "Light", "Insects"], "correct": 2 },
+            { "q": "What is correct for pneumatic speed drying?", "opts": ["The sample should be frozen before drying", "Used for sensitive drugs like digitalis", "The drug is subjected to low temperature under reduced pressure", "It is a kind of natural drying"], "correct": 1 },
+            { "q": "An example of growth stimulator hormones:", "opts": ["Gibberellin", "Abscisic acid", "Ethylene", "Glycosides"], "correct": 0 },
+            { "q": "Example of Macro element:", "opts": ["Calcium", "Magnesium", "Zinc", "Nitrogen"], "correct": 3 },
+            { "q": "Copper is an example of ........ elements:", "opts": ["Macro", "Active", "Inactive", "Micro"], "correct": 3 },
+            { "q": "What is CORRECT concerning starch:", "opts": ["Form of storage of proteins in plants", "Tested by Sudan III", "Used as an iodine antidote", "Considered as esters of fatty acid and glycerol"], "correct": 2 },
+            { "q": "What is INCORRECT concerning fatty acids:", "opts": ["Mixtures of amino acids linked by peptide linkages", "Tested by chlorophyll tincture", "Tested by Sudan III", "Used as a solvent for some injections"], "correct": 0 },
+            { "q": "What is correct concerning Protein:", "opts": ["An example of secondary metabolites", "It is a polysaccharide", "Polypeptide of amino acids", "Esters of fatty acids and glycerol"], "correct": 2 }
+        ];
+
+        // فلترة الأسئلة تلقائياً بناءً على عدد الخيارات
+        const tfQuestions = allQuestionsBank.filter(q => q.opts.length === 2);
+        const mcqQuestions = allQuestionsBank.filter(q => q.opts.length > 2);
+
+        let currentRoundQuestions = [];
+        let currentIndex = 0;
+        let currentRound = 1;
+
+        function goHome() {
+            document.getElementById('win-overlay').style.display = 'none';
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('home-screen').classList.add('active');
+        }
+
+        function initQuiz(sectionType) {
+            let selectedBank = sectionType === 'tf' ? tfQuestions : mcqQuestions;
+            prepareRound(selectedBank);
+            currentRound = 1;
+
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('quiz-screen').classList.add('active');
+
+            loadQuestion();
+        }
+
+        function prepareRound(questionsArray) {
+            currentRoundQuestions = questionsArray.map(q => {
+                let newQ = JSON.parse(JSON.stringify(q));
+                
+                // إذا كان السؤال صح أو خطأ، لا تقم بخلط الخيارات للحفاظ على ترتيب (True, False)
+                if(newQ.opts.length === 2) {
+                    newQ.shuffledIndices = [0, 1];
+                } else {
+                    // إذا كان سؤال اختيارات متعددة، قم بخلط الخيارات
+                    newQ.shuffledIndices = Array.from(Array(newQ.opts.length).keys()).sort(() => Math.random() - 0.5);
+                }
+                
+                newQ.userAnswerIndex = null;
+                return newQ;
+            });
+            currentIndex = 0;
+        }
+
+        function updateProgressUI() {
+            let total = currentRoundQuestions.length;
+            let currentNum = currentIndex + 1;
+
+            document.getElementById('counter').innerText = `${currentNum} / ${total}`;
+            document.getElementById('bar').style.width = `${(currentNum / total) * 100}%`;
+            document.getElementById('round-info').innerText = `الجولة (${currentRound})`;
+        }
+
+        function loadQuestion() {
+            updateProgressUI();
+            const qData = currentRoundQuestions[currentIndex];
+
+            // تحميل نص السؤال
+            document.getElementById('q-txt').innerText = `Q: ${qData.q}`;
+
+            // تحميل صورة السؤال (إن وجدت)
+            const qImg = document.getElementById('q-img');
+            if (qData.img) {
+                qImg.src = qData.img;
+                qImg.style.display = 'block'; 
+            } else {
+                qImg.src = '';
+                qImg.style.display = 'none'; 
+            }
+
+            const box = document.getElementById('opt-box');
+            box.innerHTML = '';
+
+            let validIndices = qData.shuffledIndices.filter(idx => qData.opts[idx] !== undefined);
+
+            validIndices.forEach(originalIdx => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.innerText = qData.opts[originalIdx];
+
+                if (qData.userAnswerIndex === null) {
+                    btn.classList.add('active-click');
+                    btn.onclick = () => selectOption(btn, originalIdx, qData);
+                } else {
+                    btn.classList.add('locked');
+                    if (originalIdx === qData.correct) {
+                        btn.classList.add('correct');
+                    } else if (originalIdx === qData.userAnswerIndex) {
+                        btn.classList.add('wrong');
+                    }
+                }
+
+                box.appendChild(btn);
+            });
+
+            document.getElementById('prev-btn').disabled = (currentIndex === 0);
+
+            const nextBtn = document.getElementById('next-btn');
+            if (qData.userAnswerIndex === null) {
+                nextBtn.disabled = true;
+            } else {
+                nextBtn.disabled = false;
+            }
+
+            if (currentIndex === currentRoundQuestions.length - 1 && qData.userAnswerIndex !== null) {
+                nextBtn.innerText = "إنهاء الجولة";
+            } else {
+                nextBtn.innerText = "التالي";
+            }
+        }
+
+        function selectOption(selectedBtn, originalIdx, qData) {
+            qData.userAnswerIndex = originalIdx;
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => {
+                btn.classList.remove('active-click');
+                btn.classList.add('locked');
+                btn.onclick = null;
+            });
+
+            let idxCounter = 0;
+            let validIndices = qData.shuffledIndices.filter(idx => qData.opts[idx] !== undefined);
+
+            validIndices.forEach(idx => {
+                if (idx === qData.correct) {
+                    allBtns[idxCounter].classList.add('correct');
+                } else if (idx === qData.userAnswerIndex) {
+                    allBtns[idxCounter].classList.add('wrong');
+                }
+                idxCounter++;
+            });
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = false;
+            if (currentIndex === currentRoundQuestions.length - 1) {
+                nextBtn.innerText = "إنهاء الجولة";
+            }
+        }
+
+        function goPrev() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+            }
+        }
+
+        function goNext() {
+            if (currentIndex < currentRoundQuestions.length - 1) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                evaluateRoundEnd();
+            }
+        }
+
+        function evaluateRoundEnd() {
+            let failedQuestions = currentRoundQuestions.filter(q => q.userAnswerIndex !== q.correct);
+
+            if (failedQuestions.length > 0) {
+                currentRound++;
+                let cleanFailed = failedQuestions.map(q => {
+                    return {
+                        q: q.q,
+                        img: q.img,
+                        opts: q.opts,
+                        correct: q.correct
+                    };
+                });
+
+                prepareRound(cleanFailed);
+                loadQuestion();
+            } else {
+                document.getElementById('win-overlay').style.display = 'flex';
+                confetti({
+                    particleCount: 300,
+                    spread: 100,
+                    origin: { y: 0.6 },
+                    colors: ['#12D11E', '#2196F3', '#FFC107', '#E91E63']
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
